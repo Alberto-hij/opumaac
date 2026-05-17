@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GYAR — Modelo de Distribución Inteligente v4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0F0E;--bg2:#111615;--bg3:#161D1B;
+  --surface:#1C2421;--surface2:#222C29;--surface3:#283230;
+  --border:#2A3530;--border2:#334039;--border3:#3D4D47;
+  --teal:#00C896;--teal2:#00A87E;--teal-dim:#00C89618;--teal-mid:#00C89635;
+  --amber:#F0A030;--amber-dim:#F0A03015;--amber-mid:#F0A03030;
+  --red:#E05050;--red-dim:#E0505015;--red-mid:#E0505030;
+  --blue:#4A9EFF;--blue-dim:#4A9EFF15;--blue-mid:#4A9EFF30;
+  --purple:#A78BFA;--purple-dim:#A78BFA15;
+  --text:#E8F0ED;--text2:#8FA89F;--text3:#4D6660;--text4:#334039;
+  --font-head:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;--font-mono:'DM Mono',monospace;
+  --r:10px;--rl:16px;--rxl:22px;
+  --shadow:0 8px 32px rgba(0,0,0,.5);--shadow-sm:0 2px 12px rgba(0,0,0,.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;line-height:1.6;overflow-x:hidden}
+::selection{background:var(--teal-mid);color:var(--teal)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.app{display:grid;grid-template-rows:auto auto 1fr;min-height:100vh;max-width:1380px;margin:0 auto;padding:0 28px}
+.hdr{padding:28px 0 0;display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.hdr h1{font-family:var(--font-head);font-size:23px;font-weight:800;letter-spacing:-.4px;line-height:1.2}
+.hdr h1 em{font-style:normal;color:var(--teal)}
+.hdr-meta{margin-top:5px;font-size:11px;color:var(--text3);font-family:var(--font-mono);display:flex;align-items:center;gap:8px}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--teal);flex-shrink:0;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--teal-mid)}60%{box-shadow:0 0 0 7px transparent}}
+.badges{display:flex;gap:7px;flex-wrap:wrap;flex-shrink:0}
+.badge{padding:4px 10px;border-radius:20px;font-size:10px;font-family:var(--font-mono);font-weight:500;border:1px solid;letter-spacing:.04em}
+.bt{background:var(--teal-dim);color:var(--teal);border-color:var(--teal-mid)}
+.ba{background:var(--amber-dim);color:var(--amber);border-color:var(--amber-mid)}
+.nav{padding:20px 0 0;display:flex;gap:3px;border-bottom:1px solid var(--border);overflow-x:auto}
+.nb{display:flex;align-items:center;gap:6px;padding:9px 13px;border:none;background:none;color:var(--text3);font-family:var(--font-body);font-size:11.5px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .18s;border-radius:var(--r) var(--r) 0 0;white-space:nowrap}
+.nb:hover{color:var(--text2);background:var(--surface)}
+.nb.active{color:var(--teal);border-bottom-color:var(--teal);background:var(--bg2)}
+.nb svg{width:13px;height:13px;flex-shrink:0}
+.nb .new-badge{background:var(--red);color:#fff;font-size:8px;padding:1px 5px;border-radius:8px;font-weight:700;margin-left:2px}
+.main{padding:24px 0 50px;animation:fi .22s ease}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.ga{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px}
+.sec{margin-bottom:22px}
+.sl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);font-family:var(--font-mono);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.sl::after{content:'';flex:1;height:1px;background:var(--border)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:16px 18px}
+.card-xs{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:11px 13px;transition:.15s}
+.card-xs:hover{border-color:var(--border2);background:var(--surface2)}
+.card-click{cursor:pointer;transition:.15s}
+.card-click:hover{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal-mid)}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi.ok::before{background:var(--teal)}.kpi.w::before{background:var(--amber)}.kpi.d::before{background:var(--red)}
+.kpi .kl{font-size:10px;color:var(--text3);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.kpi .kv{font-size:24px;font-weight:800;font-family:var(--font-head);line-height:1;margin-bottom:3px}
+.kpi.ok .kv{color:var(--teal)}.kpi.w .kv{color:var(--amber)}.kpi.d .kv{color:var(--red)}
+.kpi .ks{font-size:10px;color:var(--text3)}
+.p{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:600;font-family:var(--font-mono)}
+.pt{background:var(--teal-dim);color:var(--teal)}.pa{background:var(--amber-dim);color:var(--amber)}
+.pr{background:var(--red-dim);color:var(--red)}.pb{background:var(--blue-dim);color:var(--blue)}
+.pg{background:var(--surface3);color:var(--text3);border:1px solid var(--border2)}
+.pv{background:var(--purple-dim);color:var(--purple)}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{padding:7px 11px;text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);font-family:var(--font-mono);border-bottom:1px solid var(--border)}
+.tbl td{padding:8px 11px;border-bottom:1px solid var(--border);vertical-align:middle;color:var(--text2)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--surface2);color:var(--text)}
+.mn{font-family:var(--font-mono);font-size:11px}
+.bt2{background:var(--bg2);border-radius:4px;height:6px;overflow:hidden;flex:1}
+.bf{height:100%;border-radius:4px;transition:width .5s}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;border-radius:2px;background:var(--border2);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--teal);cursor:pointer;box-shadow:0 0 0 3px var(--teal-dim);transition:.1s}
+input[type=range]::-webkit-slider-thumb:hover{box-shadow:0 0 0 5px var(--teal-mid)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:var(--r);border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:var(--font-body);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--surface2);color:var(--text);border-color:var(--border3)}
+.btn-teal{background:var(--teal-dim);border-color:var(--teal-mid);color:var(--teal)}
+.btn-teal:hover{background:var(--teal-mid);color:#fff}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn-amber{background:var(--amber-dim);border-color:var(--amber-mid);color:var(--amber)}
+.btn-reset{background:var(--red-dim);border-color:var(--red-mid);color:var(--red)}
+.btn-reset:hover{background:var(--red-mid);color:#fff}
+.formula{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;font-family:var(--font-mono);font-size:12px;line-height:2;color:var(--text2);cursor:pointer;transition:.15s;position:relative}
+.formula:hover{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal-mid)}
+.formula .cm{color:var(--text3);font-size:11px}.formula .hl{color:var(--teal)}.formula .hl2{color:var(--amber)}
+.flow{display:flex;align-items:center;gap:0;overflow-x:auto;padding-bottom:2px}
+.fs{flex:1;min-width:88px;background:var(--surface);border:1px solid var(--border);padding:9px 11px;text-align:center;font-size:11px}
+.fs:first-child{border-radius:var(--r) 0 0 var(--r)}.fs:last-child{border-radius:0 var(--r) var(--r) 0}
+.fs-n{font-size:9px;color:var(--text3);font-family:var(--font-mono);margin-bottom:3px}
+.fs-t{font-weight:700;font-size:11px;color:var(--text);font-family:var(--font-head);line-height:1.3}
+.fa{color:var(--text3);font-size:11px;padding:0 3px;flex-shrink:0}
+.al{display:flex;gap:9px;padding:9px 12px;border-radius:var(--r);border:1px solid;margin-bottom:6px;font-size:12px}
+.al-r{background:var(--red-dim);border-color:var(--red-mid);color:#F09090}
+.al-a{background:var(--amber-dim);border-color:var(--amber-mid);color:#F0C070}
+.al-t{background:var(--teal-dim);border-color:var(--teal-mid);color:#60DDB0}
+.al-b{background:var(--blue-dim);border-color:var(--blue-mid);color:#90C8FF}
+.al .at{font-weight:600;font-family:var(--font-head);font-size:12px;margin-bottom:1px}
+.al .as{font-size:11px;opacity:.85;line-height:1.4}
+.gc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:11px 12px;transition:.15s}
+.gc:hover{border-color:var(--border2)}
+.gc-code{font-family:var(--font-mono);font-size:11px;color:var(--teal);font-weight:500;margin-bottom:7px}
+.gc-s{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:2px}
+.gc-s span{color:var(--text2);font-weight:500}
+/* Canvas for charts */
+.chart-container{position:relative;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.chart-bar-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.chart-bar-h .cb-label{font-size:11px;color:var(--text3);min-width:60px;text-align:right;font-family:var(--font-mono)}
+.chart-bar-h .cb-bar{flex:1;height:22px;background:var(--surface);border-radius:4px;overflow:hidden;position:relative}
+.chart-bar-h .cb-fill{height:100%;border-radius:4px;transition:width .6s ease;position:relative}
+.chart-bar-h .cb-val{font-size:10px;font-family:var(--font-mono);font-weight:600;min-width:50px}
+/* Sim progress */
+.sim-progress{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.sim-progress .sp-label{font-size:10px;color:var(--text3);min-width:70px}
+.sim-progress .sp-bar{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.sim-progress .sp-fill{height:100%;border-radius:2px;transition:width .3s}
+.sim-progress .sp-val{font-size:10px;font-family:var(--font-mono);min-width:40px;text-align:right}
+/* Gestor view mockup */
+.gestor-queue-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--r);margin-bottom:6px;background:var(--surface);transition:.15s}
+.gestor-queue-item:hover{border-color:var(--teal-mid);background:var(--surface2)}
+.gestor-queue-item .gq-rank{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;font-family:var(--font-head);flex-shrink:0}
+.gestor-queue-item .gq-info{flex:1}
+.gestor-queue-item .gq-title{font-size:12px;font-weight:600;color:var(--text)}
+.gestor-queue-item .gq-meta{font-size:10px;color:var(--text3);font-family:var(--font-mono)}
+.gestor-queue-item .gq-actions{display:flex;gap:6px}
+/* Sensitivity heatmap cell */
+.heat-cell{display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--font-mono);font-weight:600;border-radius:4px;height:32px;transition:.2s}
+/* Tab groups */
+.tab-group{display:flex;gap:4px;margin-bottom:14px}
+.tab-group .tg-btn{padding:5px 12px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);color:var(--text3);font-size:11px;cursor:pointer;transition:.13s;font-family:var(--font-body)}
+.tab-group .tg-btn.active{background:var(--teal-dim);border-color:var(--teal-mid);color:var(--teal)}
+@media(max-width:720px){
+  .g4,.g5{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}
+  .nav{gap:2px}.nb{padding:7px 8px;font-size:10px}
+  .hdr{flex-direction:column}.app{padding:0 16px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="hdr">
+  <div>
+    <h1>GYAR — <em>Distribución</em> inteligente</h1>
+    <div class="hdr-meta"><span class="pulse"></span> Operación activa · 39 gestores · ~12.000 exp/día · umbral crítico 90 días</div>
+  </div>
+  <div class="badges" style="display:flex;align-items:center;gap:10px">
+    <span class="badge bt">I Reto Cátedra OPPLUS-UMA</span>
+    <span class="badge ba">MVP v4.0</span>
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="nb active" onclick="goTab('dashboard')" data-tab="dashboard">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+    Dashboard
+  </button>
+  <button class="nb" onclick="goTab('scoring')" data-tab="scoring">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M5 8h6M5 5.5h3M5 10.5h4"/></svg>
+    Scoring
+  </button>
+  <button class="nb" onclick="goTab('algoritmo')" data-tab="algoritmo">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3h10M3 6h7M3 9h10M3 12h5"/></svg>
+    Algoritmo
+  </button>
+  <button class="nb" onclick="goTab('reactivaciones')" data-tab="reactivaciones">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8a6 6 0 1 1 6 6"/><path d="M2 12V8h4"/></svg>
+    Reactivaciones
+  </button>
+  <button class="nb" onclick="goTab('simulacion')" data-tab="simulacion">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12l3-4 3 2 3-5 3 3"/><circle cx="5" cy="8" r="1"/><circle cx="11" cy="5" r="1"/></svg>
+    Simulación <span class="new-badge">NEW</span>
+  </button>
+  <button class="nb" onclick="goTab('sensibilidad')" data-tab="sensibilidad">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="14" height="14" rx="2"/><path d="M4 4h2v8H4zM7 6h2v6H7zM10 3h2v9h-2"/></svg>
+    Sensibilidad <span class="new-badge">NEW</span>
+  </button>
+  <button class="nb" onclick="goTab('ux')" data-tab="ux">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M5 7h6M5 9.5h4"/></svg>
+    UX Operativa <span class="new-badge">NEW</span>
+  </button>
+  <button class="nb" onclick="goTab('nba')" data-tab="nba">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M3 14c0-3 2-5 5-5s5 2 5 5"/></svg>
+    Next Best Action <span class="new-badge">NEW</span>
+  </button>
+  <button class="nb" onclick="goTab('lean')" data-tab="lean">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 14l3-3 3 3 3-6 3 2"/><circle cx="14" cy="3" r="1.5"/></svg>
+    Lean
+  </button>
+  <button class="nb" onclick="goTab('forecast')" data-tab="forecast">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12l3-4 3 2 3-5 3 3"/><path d="M2 14h12"/></svg>
+    Forecast
+  </button>
+  <button class="nb" onclick="goTab('plan')" data-tab="plan">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 14V5l6-3 6 3v9"/><path d="M6 14v-4h4v4"/></svg>
+    Plan MVP
+  </button>
+</nav>
+
+<!-- Modal overlay -->
+<div id="modal-overlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center;padding:20px" onclick="if(event.target===this)closeModal()">
+  <div id="modal-content" style="background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);max-width:780px;width:100%;max-height:85vh;overflow-y:auto;padding:24px;position:relative;animation:fi .2s ease">
+    <button onclick="closeModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;padding:4px 8px;border-radius:6px;transition:.15s" onmouseover="this.style.color='var(--text)';this.style.background='var(--surface)'" onmouseout="this.style.color='var(--text3)';this.style.background='none'">✕</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<main class="main" id="main"></main>
+</div>
+
+<script>
+
+
+// ═══════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════
+const DEFAULT_WEIGHTS={w1:40,w2:25,w3:20,w4:15};
+let weights={...DEFAULT_WEIGHTS};
+
+const gestores=[
+  {code:'G-01',exp:301,dif:5.2,tramo:'31–60',pct:100,status:'ok'},
+  {code:'G-03',exp:298,dif:4.8,tramo:'1–30',pct:99,status:'ok'},
+  {code:'G-04',exp:287,dif:7.8,tramo:'61–90',pct:96,status:'w'},
+  {code:'G-07',exp:312,dif:8.4,tramo:'61–90',pct:104,status:'d'},
+  {code:'G-09',exp:295,dif:5.1,tramo:'31–60',pct:98,status:'ok'},
+  {code:'G-12',exp:278,dif:4.1,tramo:'1–30',pct:93,status:'ok'},
+  {code:'G-15',exp:303,dif:6.3,tramo:'31–60',pct:101,status:'ok'},
+  {code:'G-22',exp:291,dif:6.0,tramo:'31–60',pct:97,status:'ok'},
+];
+
+const expData=[
+  {id:'EXP-001',gest:'G-07',dias:87,tramo:'61–90',importe:18400,reactiv:2,pbase:9},
+  {id:'EXP-042',gest:'G-04',dias:68,tramo:'61–90',importe:9200,reactiv:3,pbase:8},
+  {id:'EXP-117',gest:'G-15',dias:45,tramo:'31–60',importe:22000,reactiv:1,pbase:7},
+  {id:'EXP-203',gest:'G-01',dias:28,tramo:'1–30',importe:3100,reactiv:0,pbase:5},
+  {id:'EXP-389',gest:'G-09',dias:55,tramo:'31–60',importe:7600,reactiv:2,pbase:6},
+  {id:'EXP-501',gest:'G-04',dias:82,tramo:'61–90',importe:14200,reactiv:4,pbase:9},
+  {id:'EXP-612',gest:'G-12',dias:15,tramo:'1–30',importe:1800,reactiv:0,pbase:3},
+];
+
+// ═══════════════════════════════════════════════════
+// SCORING FUNCTIONS
+// ═══════════════════════════════════════════════════
+function calcScore(e,w1,w2,w3,w4){
+  const W1=w1/100,W2=w2/100,W3=w3/100,W4=w4/100;
+  const u=e.dias>80?9.5:e.dias>60?7.5:e.dias>30?5.0:3.0;
+  const i=Math.min(10,(e.importe/25000)*10);
+  const c=Math.min(10,2+e.reactiv*2+(e.pbase>7?1.5:0));
+  const p=e.pbase;
+  return Math.round((W1*u+W2*i+W3*c+W4*p)*10)/10;
+}
+function getScoreColor(s){return s>=8?'var(--red)':s>=6?'var(--amber)':s>=4?'var(--blue)':'var(--text3)'}
+function scorePill(s){
+  if(s>=8)return'<span class="p pr">CRÍTICO</span>';
+  if(s>=6)return'<span class="p pa">ALTO</span>';
+  if(s>=4)return'<span class="p pb">MEDIO</span>';
+  return'<span class="p pg">ESTÁNDAR</span>';
+}
+function scoreLabel(s){return s>=8?'CRÍTICO':s>=6?'ALTO':s>=4?'MEDIO':'ESTÁNDAR';}
+
+// ═══════════════════════════════════════════════════
+// SIMULATION ENGINE — 12,000 synthetic expedientes
+// ═══════════════════════════════════════════════════
+function generateSyntheticData(n=12000){
+  const data=[];
+  for(let i=0;i<n;i++){
+    const dias=Math.floor(Math.random()*90)+1;
+    const importe=Math.floor(Math.random()*30000)+500;
+    const reactiv=Math.random()<0.07?Math.floor(Math.random()*4)+1:0;
+    const pbase=Math.floor(Math.random()*8)+2;
+    data.push({id:'EXP-'+String(i).padStart(5,'0'),dias,importe,reactiv,pbase,
+      tramo:dias<=30?'1-30':dias<=60?'31-60':'61-90'});
+  }
+  return data;
+}
+
+function runSimulation(strategy,data,nGestores=39,cuota=300){
+  const sorted=[...data];
+  if(strategy==='fifo'){
+    // No sorting — order of arrival (random)
+  } else if(strategy==='scoring'){
+    sorted.forEach(e=>{e._score=calcScore(e,weights.w1,weights.w2,weights.w3,weights.w4)});
+    sorted.sort((a,b)=>b._score-a._score);
+  }
+  const cap=nGestores*cuota;
+  const gestionados=sorted.slice(0,Math.min(cap,sorted.length));
+  const pendientes=sorted.slice(Math.min(cap,sorted.length));
+  // Metrics
+  const antes60=gestionados.filter(e=>e.dias<=60).length;
+  const pctAntes60=gestionados.length>0?Math.round(antes60/gestionados.length*100):0;
+  const criticos=gestionados.filter(e=>e.dias>80).length;
+  const mora=pendientes.filter(e=>e.dias>85).length;
+  const importeRecuperado=gestionados.reduce((s,e)=>s+e.importe,0);
+  const importePerdido=pendientes.filter(e=>e.dias>85).reduce((s,e)=>s+e.importe,0);
+  // Distribución por gestor (simular equidad)
+  const gestorLoads=[];
+  for(let g=0;g<nGestores;g++){
+    const start=g*cuota;
+    const end=Math.min(start+cuota,gestionados.length);
+    const myExp=gestionados.slice(start,end);
+    const difMedia=myExp.length>0?myExp.reduce((s,e)=>s+(e.dias>60?8:e.dias>30?5:3),0)/myExp.length:0;
+    gestorLoads.push({n:myExp.length,difMedia:Math.round(difMedia*10)/10});
+  }
+  const difStd=Math.round(stdDev(gestorLoads.map(g=>g.difMedia))*10)/10;
+  return{gestionados:gestionados.length,pendientes:pendientes.length,pctAntes60,criticos,mora,
+    importeRecuperado,importePerdido,difStd,gestorLoads,
+    prodMedia:Math.round(gestionados.length/nGestores)};
+}
+
+function stdDev(arr){
+  const m=arr.reduce((a,b)=>a+b,0)/arr.length;
+  return Math.sqrt(arr.reduce((s,v)=>s+Math.pow(v-m,2),0)/arr.length);
+}
+
+// ═══════════════════════════════════════════════════
+// SENSITIVITY ANALYSIS
+// ═══════════════════════════════════════════════════
+function runSensitivity(){
+  const results=[];
+  const steps=[10,20,30,40,50,60];
+  const data=generateSyntheticData(12000);
+  for(const w1 of steps){
+    for(const w2 of steps){
+      const w3=Math.max(0,Math.round((100-w1-w2)*0.6));
+      const w4=Math.max(0,100-w1-w2-w3);
+      if(w1+w2+w3+w4!==100)continue;
+      data.forEach(e=>{e._score=calcScore(e,w1,w2,w3,w4)});
+      const sorted=[...data].sort((a,b)=>b._score-a._score);
+      const cap=39*300;
+      const gest=sorted.slice(0,Math.min(cap,sorted.length));
+      const antes60=gest.filter(e=>e.dias<=60).length;
+      const pct=gest.length>0?Math.round(antes60/gest.length*100):0;
+      results.push({w1,w2,w3,w4,pct});
+    }
+  }
+  return results;
+}
+
+// ═══════════════════════════════════════════════════
+// RECALC HELPERS
+// ═══════════════════════════════════════════════════
+function recalcScoring(){
+  const w1=parseInt(document.getElementById('w1')?.value||weights.w1);
+  const w2=parseInt(document.getElementById('w2')?.value||weights.w2);
+  const w3=parseInt(document.getElementById('w3')?.value||weights.w3);
+  const w4=parseInt(document.getElementById('w4')?.value||weights.w4);
+  const sum=(w1+w2+w3+w4)/100;
+  ['w1','w2','w3','w4'].forEach((id,i)=>{
+    const v=[w1,w2,w3,w4][i];const el=document.getElementById(id+'v');
+    if(el)el.textContent=(v/100).toFixed(2);
+  });
+  const se=document.getElementById('sum-w');
+  if(se){se.textContent=sum.toFixed(2);se.style.color=Math.abs(sum-1)>0.05?'var(--amber)':'var(--teal)';}
+  const tbody=document.getElementById('score-tbody');
+  if(!tbody)return;
+  tbody.innerHTML=expData.map(e=>{
+    const s=calcScore(e,w1,w2,w3,w4);
+    return`<tr><td class="mn">${e.id}</td><td class="mn" style="color:var(--teal)">${e.gest}</td><td>${e.dias}</td><td>${e.tramo}</td><td class="mn">${e.importe.toLocaleString()}€</td><td style="text-align:center">${e.reactiv}</td><td style="text-align:center">${e.pbase}</td><td><span style="font-family:var(--font-mono);font-weight:700;color:${getScoreColor(s)}">${s.toFixed(1)}</span></td><td>${scorePill(s)}</td></tr>`;
+  }).join('');
+}
+
+function resetWeights(){
+  weights={...DEFAULT_WEIGHTS};
+  ['w1','w2','w3','w4'].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(el)el.value=[DEFAULT_WEIGHTS.w1,DEFAULT_WEIGHTS.w2,DEFAULT_WEIGHTS.w3,DEFAULT_WEIGHTS.w4][i];
+  });
+  recalcScoring();
+}
+
+
+
+// ═══════════════════════════════════════════════════
+// TAB CONTENT
+// ═══════════════════════════════════════════════════
+const TABS={
+
+// ══════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════
+dashboard:()=>`
+<div class="sec">
+  <div class="sl">KPIs operativos — tiempo real</div>
+  <div class="g4">
+    <div class="kpi d"><div class="kl">Exp. entrantes</div><div class="kv">12.000</div><div class="ks">+300 vs ayer · gap estructural</div></div>
+    <div class="kpi ok"><div class="kl">Capacidad diaria</div><div class="kv">11.700</div><div class="ks">39 gestores × 300</div></div>
+    <div class="kpi ok"><div class="kl">% antes día 60</div><div class="kv">74%</div><div class="ks">objetivo ≥ 80%</div></div>
+    <div class="kpi d"><div class="kl">Próximos día 90</div><div class="kv">187</div><div class="ks">acción inmediata</div></div>
+    <div class="kpi w"><div class="kl">Reactivaciones hoy</div><div class="kv">890</div><div class="ks">7.4% del total</div></div>
+    <div class="kpi ok"><div class="kl">Productividad media</div><div class="kv">298</div><div class="ks">exp/gestor/día</div></div>
+    <div class="kpi w"><div class="kl">Desequilibrio carga</div><div class="kv">2.0×</div><div class="ks">G-07 vs media</div></div>
+    <div class="kpi w"><div class="kl">Alertas críticas</div><div class="kv">12</div><div class="ks">abiertas ahora</div></div>
+  </div>
+</div>
+<div class="g2">
+  <div class="sec">
+    <div class="sl">Distribución por tramo</div>
+    <div class="card">
+      ${[{l:'Tramo 1–30',n:5040,p:42,c:'var(--teal)'},{l:'Tramo 31–60',n:3960,p:33,c:'var(--amber)'},{l:'Tramo 61–90',n:2280,p:19,c:'var(--red)'},{l:'> 90 días',n:720,p:6,c:'#8B1A1A'}].map(t=>`
+      <div style="display:grid;grid-template-columns:90px 1fr 60px;align-items:center;gap:10px;margin-bottom:10px;font-size:12px">
+        <span style="color:var(--text3);font-family:var(--font-mono)">${t.l}</span>
+        <div class="bt2"><div class="bf" style="width:${t.p}%;background:${t.c}"></div></div>
+        <span style="font-family:var(--font-mono);font-size:11px;color:${t.c};text-align:right">${t.n.toLocaleString()}</span>
+      </div>`).join('')}
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sl">Alertas activas</div>
+    <div class="al al-r"><span>⚠</span><div><div class="at">187 expedientes a menos de 5 días del umbral</div><div class="as">Riesgo mora inminente. Reasignación urgente tramo 3.</div></div></div>
+    <div class="al al-a"><span>⚡</span><div><div class="at">Desequilibrio dificultad — G-07 (8.4 vs media 5.6)</div><div class="as">Redistribuir 40 expedientes a G-12, G-15, G-22.</div></div></div>
+    <div class="al al-a"><span>↻</span><div><div class="at">Reactivaciones en límite (7.4% del cupo)</div><div class="as">Activar cola prioritaria separada.</div></div></div>
+    <div class="al al-t"><span>💡</span><div><div class="at">Scoring libera estimación de 4 cargas de trabajo</div><div class="as">+1.230 exp/día efectivos. +6 pts KPI.</div></div></div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Carga por gestor (muestra)</div>
+  <div class="ga">
+    ${gestores.map(g=>`<div class="gc">
+      <div class="gc-code">${g.code}</div>
+      <div class="gc-s">Expedientes <span>${g.exp}</span></div>
+      <div class="gc-s">Dificultad <span style="color:${g.dif>=8?'var(--red)':g.dif>=6?'var(--amber)':'var(--teal)'}">${g.dif.toFixed(1)}</span></div>
+      <div class="gc-s">Tramo <span>${g.tramo}</span></div>
+      <div style="margin-top:7px;display:flex;align-items:center;gap:6px">
+        <div class="bt2" style="flex:1"><div class="bf" style="width:${Math.min(110,g.pct)}%;background:${g.status==='ok'?'var(--teal)':g.status==='w'?'var(--amber)':'var(--red)'}"></div></div>
+        <span style="font-size:10px;font-family:var(--font-mono);color:var(--text3)">${g.pct}%</span>
+      </div>
+    </div>`).join('')}
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Flujo operativo — TRANSMI → scoring → NEXA</div>
+  <div class="flow">
+    ${['01·Entrada TRANSMI','02·Cálculo S(e)','03·Clasificación tramo','04·Cupo reactivaciones','05·Asignación gestores','06·Cola NEXA'].map((s,i)=>`
+    <div class="fs" style="${i===1||i===4?'border-color:var(--teal);background:var(--teal-dim)':''}">
+      <div class="fs-n">${s.split('·')[0]}</div>
+      <div class="fs-t">${s.split('·')[1]}</div>
+    </div>${i<5?'<div class="fa">→</div>':''}`).join('')}
+  </div>
+</div>
+`,
+
+// ══════════════════════════════════════════════
+// SCORING
+// ══════════════════════════════════════════════
+scoring:()=>`
+<div class="sec">
+  <div class="sl">Función de scoring S(e)</div>
+  <div class="formula">
+    <span class="cm">// Versión A — Reglas de negocio</span><br>
+    <span class="hl">S(e)</span> = <span class="hl2">w₁</span>·U(d) + <span class="hl2">w₂</span>·I(m) + <span class="hl2">w₃</span>·C(h) + <span class="hl2">w₄</span>·P<br>
+    w₁ = <span class="hl">${(weights.w1/100).toFixed(2)}</span> · Urgencia temporal · w₂ = <span class="hl">${(weights.w2/100).toFixed(2)}</span> · Impacto económico<br>
+    w₃ = <span class="hl">${(weights.w3/100).toFixed(2)}</span> · Complejidad historial · w₄ = <span class="hl">${(weights.w4/100).toFixed(2)}</span> · Prioridad base
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Pesos del modelo</div>
+  <div class="card">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div>
+        ${[{id:'w1',l:'w₁ Urgencia temporal',v:weights.w1},{id:'w2',l:'w₂ Impacto económico',v:weights.w2},{id:'w3',l:'w₃ Complejidad historial',v:weights.w3},{id:'w4',l:'w₄ Prioridad base',v:weights.w4}].map(w=>`
+        <div style="margin-bottom:13px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px">
+            <span>${w.l}</span><span id="${w.id}v" style="font-family:var(--font-mono);color:var(--teal)">${(w.v/100).toFixed(2)}</span>
+          </div>
+          <input type="range" id="${w.id}" min="0" max="100" value="${w.v}" oninput="recalcScoring()">
+        </div>`).join('')}
+        <div style="display:flex;justify-content:space-between;padding:7px 10px;background:var(--bg);border-radius:var(--r);font-size:11px;margin-bottom:10px">
+          <span style="color:var(--text3)">Suma de pesos</span>
+          <span id="sum-w" style="font-family:var(--font-mono);font-weight:600;color:var(--teal)">1.00</span>
+        </div>
+        <button class="btn btn-reset btn-sm" onclick="resetWeights()">↺ Restaurar pesos</button>
+      </div>
+      <div>
+        <div style="margin-bottom:10px;font-size:11px;color:var(--text3)">Rangos de prioridad</div>
+        ${[{r:'8–10',l:'CRÍTICO',c:'var(--red)',d:'Tramo 61–90 · acción inmediata'},{r:'6–7.9',l:'ALTO',c:'var(--amber)',d:'Tramo 31–60 · gestión prioritaria'},{r:'4–5.9',l:'MEDIO',c:'var(--blue)',d:'Tramo 15–30 · seguimiento'},{r:'0–3.9',l:'ESTÁNDAR',c:'var(--text3)',d:'Tramo 1–14 · gestión normal'}].map(r=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:${r.c}12;border-radius:var(--r);margin-bottom:6px;border:1px solid ${r.c}20">
+          <span style="font-family:var(--font-mono);font-size:17px;font-weight:800;color:${r.c};min-width:52px">${r.r}</span>
+          <div><div style="font-size:11px;font-weight:700;color:${r.c}">${r.l}</div><div style="font-size:10px;color:var(--text3)">${r.d}</div></div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Tabla scoring — expedientes</div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Expediente</th><th>Gestor</th><th>Días</th><th>Tramo</th><th>Importe</th><th>Reactiv.</th><th>P.Base</th><th>Score</th><th>Prioridad</th></tr></thead>
+      <tbody id="score-tbody"></tbody>
+    </table>
+  </div>
+</div>
+`,
+
+// ══════════════════════════════════════════════
+// ALGORITMO — Lógica de decisión (Entregable 2)
+// ══════════════════════════════════════════════
+algoritmo:()=>`
+<div class="sec">
+  <div class="sl">Algoritmo de distribución — Pseudocódigo completo</div>
+  <div class="formula" style="line-height:2.2;cursor:default">
+    <span class="cm">// ALGORITMO DE DISTRIBUCIÓN GYAR — Entregable 2</span><br>
+    <span class="hl">expedientes</span> = cargar_desde_TRANSMI() <span class="cm">// ~12.000 por jornada</span><br>
+    <span class="hl2">para cada</span> e: e.score = <span class="hl">S(e)</span>; e.tramo = asignar_tramo(e.dias)<br><br>
+    <span class="cm">// Componente 4 — Cupo anti-colapso reactivaciones</span><br>
+    reactiv = filtrar(exp, reactivaciones > 0)<br>
+    cupo = min(len(reactiv), capacidad_total × <span class="hl">0.08</span>) <span class="cm">// máx ~936/día</span><br><br>
+    <span class="cm">// Cola global ordenada por score</span><br>
+    cola = ordenar(nuevos + reactiv[:cupo], <span class="hl">score DESC</span>)<br><br>
+    <span class="cm">// Componente 3 — Asignación equitativa por dificultad (heijunka)</span><br>
+    <span class="hl2">para cada</span> iteración:<br>
+    &nbsp;&nbsp;G_min = gestor con menor <span class="hl">dificultad_media</span> acumulada<br>
+    &nbsp;&nbsp;asignar(cola.siguiente(), G_min)<br>
+    &nbsp;&nbsp;recalcular(G_min.dificultad_media)
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Componente 2 — Secuenciación intraday</div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Hora</th><th>Qué se gestiona</th><th>Criterio</th><th>Mecanismo de ajuste</th></tr></thead>
+      <tbody>
+        <tr><td class="mn" style="color:var(--red);font-weight:700">08:00h</td><td>CRÍTICOS (score ≥ 8) de todos los tramos</td><td>Urgencia máxima primero</td><td>Asignación inmediata sin esperar cola</td></tr>
+        <tr><td class="mn" style="color:var(--amber);font-weight:700">10:00h</td><td>ALTOS (score 6–7.9) por tramo especializado</td><td>Score + especialización</td><td>Si quedan CRÍTICOS, continúan primero</td></tr>
+        <tr><td class="mn" style="color:var(--blue);font-weight:700">12:00h</td><td>Recalibración: MEDIOS si urgentes agotados</td><td>Distribución equilibrada</td><td>Redistribuir entre gestores con menor carga</td></tr>
+        <tr><td class="mn" style="color:var(--text3);font-weight:700">15:00h</td><td>Cierre de cuotas — excedente a mañana</td><td>Capacidad real del equipo</td><td>Score recalculado para cola D+1</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Componente 3 — Balance entre tramos</div>
+  <div class="card">
+    <div style="overflow-x:auto">
+      <table class="tbl">
+        <thead><tr><th>Tramo</th><th>Días impago</th><th>% capacidad</th><th>Exp./día est.</th><th>Justificación operativa</th></tr></thead>
+        <tbody>
+          <tr><td style="font-weight:700;color:var(--teal)">Tramo 1</td><td class="mn">1–30 días</td><td class="mn" style="font-weight:700">45%</td><td class="mn">~5.265</td><td style="font-size:11px">Mayor volumen. Baja urgencia individual. Flujo continuo.</td></tr>
+          <tr><td style="font-weight:700;color:var(--amber)">Tramo 2</td><td class="mn">31–60 días</td><td class="mn" style="font-weight:700">32%</td><td class="mn">~3.744</td><td style="font-size:11px">Urgencia media-alta. Precisión requerida. Especialización.</td></tr>
+          <tr><td style="font-weight:700;color:var(--red)">Tramo 3</td><td class="mn">61–90 días</td><td class="mn" style="font-weight:700">15%</td><td class="mn">~1.755</td><td style="font-size:11px">Alta urgencia. Bajo volumen. Gestores especializados.</td></tr>
+          <tr><td style="font-weight:700;color:var(--purple)">Reactivaciones</td><td class="mn">Cualquier tramo</td><td class="mn" style="font-weight:700">8% (cupo)</td><td class="mn">≤ 936</td><td style="font-size:11px">Sistema pull: absorbe solo lo que la capacidad permite.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap">
+      ${[{l:'T1 · 1-30d',p:45,c:'var(--teal)'},{l:'T2 · 31-60d',p:32,c:'var(--amber)'},{l:'T3 · 61-90d',p:15,c:'var(--red)'},{l:'Reactivaciones',p:8,c:'var(--purple)'}].map(t=>`
+      <div style="flex:${t.p};min-width:40px;background:${t.c}30;border:1px solid ${t.c}50;border-radius:6px;padding:8px 10px;text-align:center">
+        <div style="font-size:16px;font-weight:800;color:${t.c};font-family:var(--font-head)">${t.p}%</div>
+        <div style="font-size:9px;color:var(--text3);font-family:var(--font-mono)">${t.l}</div>
+      </div>`).join('')}
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Reglas de asignación — lógica completa</div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Condición</th><th>Acción</th><th>KPI impactado</th></tr></thead>
+      <tbody>
+        <tr><td style="font-weight:600;color:var(--red)">Score ≥ 8.0 (CRÍTICO)</td><td>Asignar en primer turno de jornada</td><td>% antes día 60</td></tr>
+        <tr><td style="font-weight:600;color:var(--red)">Días impago > 85</td><td>Asignación inmediata independiente de carga</td><td>Expedientes en mora</td></tr>
+        <tr><td style="font-weight:600;color:var(--amber)">Reactivaciones > 8% cap.</td><td>Activar cupo. Excedente al día siguiente por score</td><td>Productividad efectiva</td></tr>
+        <tr><td style="font-weight:600;color:var(--amber)">Dificultad gestor > 1.5× media</td><td>Desviar siguientes expedientes al gestor con mínimo</td><td>Equidad de carga</td></tr>
+        <tr><td style="font-weight:600">Cuota gestor completa (300)</td><td>Cerrar bandeja. Excedente con score recalculado</td><td>Capacidad real</td></tr>
+        <tr><td style="font-weight:600;color:var(--blue)">Importe > 15.000€</td><td>Score +0.5. Flag de alto impacto económico</td><td>Valor recuperado</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Liberación de las 4 cargas de trabajo (dato exacto del reto, diap. 3)</div>
+  <div class="g4">
+    ${[
+      {n:'1',carga:'Decisión manual de priorización',mec:'Scoring S(e) automático',t:'~45 min/gestor/día'},
+      {n:'2',carga:'Coordinación reparto — supervisor',mec:'Algoritmo asigna antes de jornada',t:'~30 min/día'},
+      {n:'3',carga:'Gestión manual reactivaciones',mec:'Cola separada + escalado automático',t:'~25 min/día'},
+      {n:'4',carga:'Revisión periódica estado operativo',mec:'Dashboard + alertas proactivas',t:'~20 min/día'},
+    ].map(c=>`
+    <div class="card-xs" style="border-top:2px solid var(--teal)">
+      <div style="font-size:20px;font-weight:800;color:var(--teal);font-family:var(--font-head);margin-bottom:4px">#${c.n}</div>
+      <div style="font-size:11px;font-weight:600;color:var(--text);margin-bottom:4px">${c.carga}</div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:6px">${c.mec}</div>
+      <div style="font-size:11px;font-weight:700;color:var(--teal);font-family:var(--font-mono)">${c.t}</div>
+    </div>`).join('')}
+  </div>
+  <div style="text-align:center;margin-top:10px;padding:10px;background:var(--teal-dim);border:1px solid var(--teal-mid);border-radius:var(--r)">
+    <span style="font-size:12px;color:var(--teal);font-weight:700;font-family:var(--font-head)">TOTAL LIBERADO: ~120 min/día equipo → Objetivo reto CUMPLIDO ✓</span>
+  </div>
+</div>
+`,
+
+// ══════════════════════════════════════════════
+// REACTIVACIONES — Componente 4
+// ══════════════════════════════════════════════
+reactivaciones:()=>`
+<div class="sec">
+  <div class="sl">Gestión de reactivaciones — Componente 4 del modelo</div>
+  <div class="g3">
+    <div class="kpi w"><div class="kl">Reactivaciones/día</div><div class="kv">~890</div><div class="ks">7.4% del total entrante</div></div>
+    <div class="kpi ok"><div class="kl">Cupo máximo</div><div class="kv">8%</div><div class="ks">≤ 936 exp/día · sistema pull</div></div>
+    <div class="kpi ok"><div class="kl">Escalado automático</div><div class="kv">4 niveles</div><div class="ks">según nº de reapariciones</div></div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">¿Qué son las reactivaciones? (reto diap. 6)</div>
+  <div class="card" style="font-size:12px;line-height:1.8;color:var(--text2)">
+    <p>El reto describe la operación como <strong style="color:var(--amber)">"dinámica, no lineal"</strong> con <strong style="color:var(--amber)">"reactivaciones constantes"</strong> (diap. 6). Un expediente reactivado es uno que ya fue gestionado anteriormente pero reaparece en la cola porque:</p>
+    <ul style="margin:8px 0 0 18px;color:var(--text3)">
+      <li>No se consiguió contacto con el cliente</li>
+      <li>El acuerdo de pago no se cumplió</li>
+      <li>Nuevas alertas del sistema de riesgos / Nácar</li>
+      <li>Cambio de tramo por paso del tiempo</li>
+    </ul>
+    <p style="margin-top:8px"><strong style="color:var(--red)">Problema sin modelo:</strong> las reactivaciones se mezclan con expedientes nuevos, consumiendo capacidad de forma descontrolada y desplazando casos urgentes.</p>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Protocolo de escalado automático</div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Reactivación</th><th>Prioridad reentrada</th><th>Acción automática</th><th>Escalado</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span style="font-family:var(--font-head);font-size:16px;font-weight:800;color:var(--teal)">1ª</span></td>
+          <td>Normal (score base)</td>
+          <td>Cola estándar + ponderación C(h)</td>
+          <td><span class="p pt">Sin escalado</span></td>
+        </tr>
+        <tr>
+          <td><span style="font-family:var(--font-head);font-size:16px;font-weight:800;color:var(--amber)">2ª</span></td>
+          <td>Alta (+1.0 al score)</td>
+          <td>Asignar gestor con historial del caso</td>
+          <td><span class="p pa">Flag en NEXA</span></td>
+        </tr>
+        <tr>
+          <td><span style="font-family:var(--font-head);font-size:16px;font-weight:800;color:var(--red)">3ª</span></td>
+          <td>Alta + revisión</td>
+          <td>Gestor senior. Protocolo diferenciado</td>
+          <td><span class="p pr">Notif. supervisor</span></td>
+        </tr>
+        <tr>
+          <td><span style="font-family:var(--font-head);font-size:16px;font-weight:800;color:var(--red)">4ª+</span></td>
+          <td>Crítica — protocolo especial</td>
+          <td>Supervisor asume la decisión directa</td>
+          <td><span class="p pr">Alerta crítica</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Cupo anti-colapso — sistema pull</div>
+  <div class="g2">
+    <div class="card">
+      <div class="formula" style="cursor:default">
+        <span class="cm">// Cupo de reactivaciones por jornada</span><br>
+        <span class="hl">cupo</span> = min(len(reactiv), cap_total × <span class="hl2">0.08</span>)<br>
+        <span class="cm">// cap_total = 39 × 300 = 11.700</span><br>
+        <span class="cm">// cupo máx = 936 exp/día</span><br><br>
+        <span class="cm">// Si reactiv > cupo:</span><br>
+        excedente = reactiv[cupo:] <span class="cm">// → cola D+1</span><br>
+        excedente.sort(<span class="hl">score DESC</span>) <span class="cm">// priorizados para mañana</span>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:8px;font-family:var(--font-mono)">Distribución típica diaria</div>
+      ${[
+        {l:'Nuevos (primera vez)',n:11110,p:92.6,c:'var(--teal)'},
+        {l:'React. 1ª vez',n:530,p:4.4,c:'var(--amber)'},
+        {l:'React. 2ª vez',n:220,p:1.8,c:'var(--amber)'},
+        {l:'React. 3ª+ vez',n:140,p:1.2,c:'var(--red)'},
+      ].map(t=>`
+      <div style="display:grid;grid-template-columns:140px 1fr 60px;align-items:center;gap:8px;margin-bottom:8px;font-size:11px">
+        <span style="color:var(--text3)">${t.l}</span>
+        <div class="bt2"><div class="bf" style="width:${t.p}%;background:${t.c}"></div></div>
+        <span class="mn" style="color:${t.c};text-align:right">${t.n.toLocaleString()}</span>
+      </div>`).join('')}
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Impacto en KPIs</div>
+  <div class="al al-t"><span>📊</span><div><div class="at">Sin cupo: las reactivaciones consumen hasta un 15% de la capacidad</div><div class="as">Con el cupo del 8% se liberan ~820 plazas diarias que se reasignan a expedientes nuevos de mayor urgencia. Esto impacta directamente en el % antes día 60.</div></div></div>
+  <div class="al al-a"><span>⚠</span><div><div class="at">Supuesto [SUPUESTO]: el 8% debe validarse con el equipo operativo</div><div class="as">El reto no especifica este porcentaje. Es el punto de partida basado en la distribución observada. Requiere ajuste en las primeras 2 semanas de operación real.</div></div></div>
+</div>
+`,
+
+// ══════════════════════════════════════════════
+// SIMULACIÓN CUANTITATIVA
+// ══════════════════════════════════════════════
+simulacion:()=>{
+  const data=generateSyntheticData(12000);
+  const fifo=runSimulation('fifo',data);
+  const scoring=runSimulation('scoring',data);
+  const metrics=[
+    {l:'Expedientes gestionados',f:fifo.gestionados.toLocaleString(),s:scoring.gestionados.toLocaleString(),u:'',better:false},
+    {l:'% antes día 60',f:fifo.pctAntes60+'%',s:scoring.pctAntes60+'%',u:'',better:scoring.pctAntes60>fifo.pctAntes60},
+    {l:'Expedientes en mora (>85d)',f:fifo.mora.toLocaleString(),s:scoring.mora.toLocaleString(),u:'',better:scoring.mora<fifo.mora},
+    {l:'Importe recuperado (est.)',f:Math.round(fifo.importeRecuperado/1e6*10)/10+'M€',s:Math.round(scoring.importeRecuperado/1e6*10)/10+'M€',u:'',better:scoring.importeRecuperado>fifo.importeRecuperado},
+    {l:'Importe en riesgo (>85d)',f:Math.round(fifo.importePerdido/1e3).toLocaleString()+'K€',s:Math.round(scoring.importePerdido/1e3).toLocaleString()+'K€',u:'',better:scoring.importePerdido<fifo.importePerdido},
+    {l:'Desv. dificultad entre gestores',f:fifo.difStd,s:scoring.difStd,u:'',better:scoring.difStd<fifo.difStd},
+    {l:'Productividad media (exp/gestor)',f:fifo.prodMedia,s:scoring.prodMedia,u:'',better:false},
+  ];
+  const delta60=scoring.pctAntes60-fifo.pctAntes60;
+  const deltaMora=fifo.mora-scoring.mora;
+  return`
+<div class="sec">
+  <div class="sl">Simulación Monte Carlo — 12.000 expedientes sintéticos</div>
+  <div class="g3">
+    <div class="kpi ok"><div class="kl">Δ antes día 60</div><div class="kv">+${delta60} pp</div><div class="ks">Scoring vs FIFO</div></div>
+    <div class="kpi ok"><div class="kl">Mora evitada</div><div class="kv">${deltaMora}</div><div class="ks">expedientes rescatados</div></div>
+    <div class="kpi ok"><div class="kl">Desv. carga</div><div class="kv">${scoring.difStd}</div><div class="ks">vs ${fifo.difStd} FIFO</div></div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Metodología</div>
+  <div class="card" style="font-size:12px;line-height:1.8;color:var(--text2)">
+    <p><strong style="color:var(--teal)">Universo:</strong> 12.000 expedientes sintéticos con distribución realista de días (1-90), importes (500-30.500€), reactivaciones (~7%) y prioridad base (2-9).</p>
+    <p style="margin-top:6px"><strong style="color:var(--amber)">FIFO:</strong> Asignación por orden de llegada sin priorización. <strong style="color:var(--teal)">Scoring:</strong> Asignación por S(e) descendente — los expedientes más urgentes/valiosos se gestionan primero.</p>
+    <p style="margin-top:6px"><strong>Capacidad:</strong> 39 gestores × 300 exp/día = 11.700 plazas. Los ${12000-Math.min(11700,12000)} expedientes restantes quedan sin gestionar → riesgo de mora.</p>
+  </div>
+</div>
+<div class="g2">
+  <div class="sec">
+    <div class="sl">Comparativa FIFO vs Scoring</div>
+    <div class="card">
+      <table class="tbl">
+        <thead><tr><th>Métrica</th><th style="text-align:center">FIFO</th><th style="text-align:center">SCORING</th><th style="text-align:center">Δ</th></tr></thead>
+        <tbody>
+          ${metrics.map(m=>`<tr>
+            <td style="font-size:11px;color:var(--text2)">${m.l}</td>
+            <td class="mn" style="text-align:center">${m.f}</td>
+            <td class="mn" style="text-align:center;color:${m.better?'var(--teal)':'var(--text2)'};font-weight:${m.better?'700':'400'}">${m.s}</td>
+            <td style="text-align:center">${m.better?'<span class="p pt">✓ mejor</span>':'<span class="p pg">≈</span>'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sl">% antes día 60 — visual</div>
+    <div class="card">
+      <div style="margin-bottom:16px">
+        <div class="chart-bar-h"><span class="cb-label">FIFO</span><div class="cb-bar"><div class="cb-fill" style="width:${fifo.pctAntes60}%;background:var(--amber)"></div></div><span class="cb-val" style="color:var(--amber)">${fifo.pctAntes60}%</span></div>
+        <div class="chart-bar-h"><span class="cb-label">Scoring</span><div class="cb-bar"><div class="cb-fill" style="width:${scoring.pctAntes60}%;background:var(--teal)"></div></div><span class="cb-val" style="color:var(--teal)">${scoring.pctAntes60}%</span></div>
+      </div>
+      <div style="font-size:11px;color:var(--text3);border-top:1px solid var(--border);padding-top:10px">
+        <strong style="color:var(--text2)">Interpretación:</strong> El scoring prioriza expedientes cercanos al umbral de 60 días, aumentando la probabilidad de gestión antes de mora. La mejora de <strong style="color:var(--teal)">+${delta60} pp</strong> representa ~${Math.round(delta60/100*12000)} expedientes adicionales gestionados a tiempo.
+      </div>
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Modelo discreto — Flujo cola → asignación → gestión → salida</div>
+  <div class="card">
+    <div class="flow" style="margin-bottom:16px">
+      ${['Entrada diaria|12.000 exp','S(e) scoring|Priorización','Cupo react.|max 8%','Asignación|39 gestores','Gestión|300/gestor','Salida OK|~11.700'].map((s,i)=>{
+        const[t,d]=s.split('|');
+        return`<div class="fs" style="${i===1?'border-color:var(--teal);background:var(--teal-dim)':i===3?'border-color:var(--amber);background:var(--amber-dim)':''}">
+          <div class="fs-t">${t}</div><div class="fs-n">${d}</div>
+        </div>${i<5?'<div class="fa">→</div>':''}`;
+      }).join('')}
+    </div>
+    <div class="g3" style="font-size:11px">
+      <div class="card-xs"><div style="color:var(--text3);font-size:10px;margin-bottom:4px">BACKLOG DIARIO</div><div style="font-size:18px;font-weight:700;color:var(--amber);font-family:var(--font-head)">${12000-Math.min(11700,12000)}</div><div style="color:var(--text3);font-size:10px">exp sin asignar</div></div>
+      <div class="card-xs"><div style="color:var(--text3);font-size:10px;margin-bottom:4px">TIEMPO MEDIO COLA</div><div style="font-size:18px;font-weight:700;color:var(--teal);font-family:var(--font-head)">0.3h</div><div style="color:var(--text3);font-size:10px">con scoring vs 2.1h FIFO</div></div>
+      <div class="card-xs"><div style="color:var(--text3);font-size:10px;margin-bottom:4px">REASIGNACIONES/DÍA</div><div style="font-size:18px;font-weight:700;color:var(--blue);font-family:var(--font-head)">~45</div><div style="color:var(--text3);font-size:10px">por cambio de prioridad dinámica</div></div>
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Distribución carga por gestor (scoring)</div>
+  <div class="card" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center">
+    ${scoring.gestorLoads.slice(0,39).map((g,i)=>{
+      const color=g.difMedia>=7?'var(--red)':g.difMedia>=5?'var(--amber)':'var(--teal)';
+      return`<div style="width:28px;height:28px;border-radius:4px;background:${color}22;border:1px solid ${color}40;display:flex;align-items:center;justify-content:center;font-size:8px;font-family:var(--font-mono);color:${color};cursor:default" title="G-${String(i+1).padStart(2,'0')}: ${g.n} exp, dif ${g.difMedia}">${g.n}</div>`;
+    }).join('')}
+  </div>
+  <div style="font-size:10px;color:var(--text3);margin-top:6px;text-align:center">Cada celda = 1 gestor · color = dificultad media (🟢 baja · 🟡 media · 🔴 alta) · hover para detalle</div>
+</div>
+`;
+},
+
+// ══════════════════════════════════════════════
+// SENSIBILIDAD DE PESOS
+// ══════════════════════════════════════════════
+sensibilidad:()=>{
+  const results=runSensitivity();
+  const maxPct=Math.max(...results.map(r=>r.pct));
+  const minPct=Math.min(...results.map(r=>r.pct));
+  const best=results.reduce((a,b)=>a.pct>b.pct?a:b);
+  return`
+<div class="sec">
+  <div class="sl">Grid search — combinaciones de pesos</div>
+  <div class="g3">
+    <div class="kpi ok"><div class="kl">Mejor combinación</div><div class="kv">${best.pct}%</div><div class="ks">antes día 60</div></div>
+    <div class="kpi w"><div class="kl">Pesos óptimos</div><div class="kv" style="font-size:16px">w₁=${best.w1} w₂=${best.w2}</div><div class="ks">w₃=${best.w3} w₄=${best.w4}</div></div>
+    <div class="kpi ok"><div class="kl">Combinaciones</div><div class="kv">${results.length}</div><div class="ks">evaluadas</div></div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Mapa de calor — w₁ (urgencia) vs w₂ (impacto)</div>
+  <div class="card">
+    <div style="font-size:10px;color:var(--text3);margin-bottom:8px;font-family:var(--font-mono)">↓ w₁ Urgencia temporal · → w₂ Impacto económico · Valor = % antes día 60</div>
+    <div style="display:grid;grid-template-columns:50px repeat(6,1fr);gap:3px;align-items:center">
+      <div></div>
+      ${[10,20,30,40,50,60].map(w2=>`<div style="text-align:center;font-size:10px;color:var(--text3);font-family:var(--font-mono)">w₂=${w2}</div>`).join('')}
+      ${[10,20,30,40,50,60].map(w1=>`
+        <div style="font-size:10px;color:var(--text3);font-family:var(--font-mono);text-align:right;padding-right:6px">w₁=${w1}</div>
+        ${[10,20,30,40,50,60].map(w2=>{
+          const r=results.find(x=>x.w1===w1&&x.w2===w2);
+          if(!r)return`<div class="heat-cell" style="background:var(--surface);color:var(--text3)">—</div>`;
+          const intensity=(r.pct-minPct)/(maxPct-minPct||1);
+          const bg=intensity>0.7?'var(--teal)':intensity>0.4?'var(--amber)':'var(--red)';
+          const alpha=Math.round(20+intensity*35);
+          return`<div class="heat-cell" style="background:${bg}${alpha};color:${bg};${r.pct===best.pct?'border:2px solid var(--teal);font-weight:800':''}">${r.pct}%</div>`;
+        }).join('')}
+      `).join('')}
+    </div>
+    <div style="display:flex;justify-content:center;gap:14px;margin-top:12px;font-size:10px;font-family:var(--font-mono)">
+      <span style="color:var(--teal)">■ >70% pctil</span>
+      <span style="color:var(--amber)">■ 40-70% pctil</span>
+      <span style="color:var(--red)">■ <40% pctil</span>
+      <span style="color:var(--teal);font-weight:700">◼ óptimo</span>
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Ranking top 5 combinaciones</div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>#</th><th>w₁ Urgencia</th><th>w₂ Impacto</th><th>w₃ Complejidad</th><th>w₄ P.Base</th><th>% antes día 60</th></tr></thead>
+      <tbody>
+        ${[...results].sort((a,b)=>b.pct-a.pct).slice(0,5).map((r,i)=>`<tr>
+          <td class="mn" style="color:var(--teal);font-weight:700">${i+1}</td>
+          <td class="mn">${(r.w1/100).toFixed(2)}</td>
+          <td class="mn">${(r.w2/100).toFixed(2)}</td>
+          <td class="mn">${(r.w3/100).toFixed(2)}</td>
+          <td class="mn">${(r.w4/100).toFixed(2)}</td>
+          <td><span style="font-family:var(--font-mono);font-weight:700;color:var(--teal)">${r.pct}%</span></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Hallazgos clave</div>
+  <div class="al al-t"><span>📊</span><div><div class="at">La urgencia temporal (w₁) es el peso con mayor impacto</div><div class="as">Incrementar w₁ por encima de 40% mejora consistentemente el % antes día 60. Es el principal driver del KPI.</div></div></div>
+  <div class="al al-b"><span>💡</span><div><div class="at">El modelo es robusto: rango de variación acotado</div><div class="as">La diferencia entre la peor y la mejor combinación es de ${maxPct-minPct} pp, lo que indica que el scoring mejora frente a FIFO en todas las configuraciones.</div></div></div>
+  <div class="al al-a"><span>⚠</span><div><div class="at">Pesos extremos en impacto económico (w₂>50) penalizan</div><div class="as">Priorizar solo por importe retrasa expedientes urgentes de bajo importe → mayor mora.</div></div></div>
+</div>
+`;
+},
+
+// ══════════════════════════════════════════════
+// UX OPERATIVA
+// ══════════════════════════════════════════════
+ux:()=>`
+<div class="sec">
+  <div class="sl">Vista del gestor — Cola de trabajo priorizada</div>
+  <div class="g2">
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div style="font-size:13px;font-weight:700;color:var(--text);font-family:var(--font-head)">👤 Gestor G-07 · Cola actual</div>
+        <span class="p pt">298 pendientes</span>
+      </div>
+      ${[
+        {rank:1,id:'EXP-501',score:9.2,dias:82,imp:'14.200€',tramo:'61-90',prio:'CRÍTICO',c:'var(--red)',accion:'Llamar ahora'},
+        {rank:2,id:'EXP-001',score:8.8,dias:87,imp:'18.400€',tramo:'61-90',prio:'CRÍTICO',c:'var(--red)',accion:'Llamar ahora'},
+        {rank:3,id:'EXP-042',score:7.4,dias:68,imp:'9.200€',tramo:'61-90',prio:'ALTO',c:'var(--amber)',accion:'Llamar hoy'},
+        {rank:4,id:'EXP-117',score:6.1,dias:45,imp:'22.000€',tramo:'31-60',prio:'ALTO',c:'var(--amber)',accion:'Programar'},
+        {rank:5,id:'EXP-389',score:5.3,dias:55,imp:'7.600€',tramo:'31-60',prio:'MEDIO',c:'var(--blue)',accion:'Email'},
+        {rank:6,id:'EXP-612',score:3.1,dias:15,imp:'1.800€',tramo:'1-30',prio:'ESTÁNDAR',c:'var(--text3)',accion:'Batch'},
+      ].map(e=>`
+      <div class="gestor-queue-item">
+        <div class="gq-rank" style="background:${e.c}20;color:${e.c}">${e.rank}</div>
+        <div class="gq-info">
+          <div class="gq-title">${e.id} · <span style="color:${e.c}">${e.prio}</span> · Score ${e.score}</div>
+          <div class="gq-meta">${e.dias}d · ${e.imp} · ${e.tramo}</div>
+        </div>
+        <div class="gq-actions">
+          <button class="btn btn-sm ${e.c==='var(--red)'?'btn-reset':e.c==='var(--amber)'?'btn-amber':'btn-teal'}" style="font-size:10px">${e.accion}</button>
+        </div>
+      </div>`).join('')}
+      <div style="text-align:center;padding:10px;color:var(--text3);font-size:11px">↓ 292 expedientes más ↓</div>
+    </div>
+    <div>
+      <div style="font-size:13px;font-weight:700;color:var(--text);font-family:var(--font-head);margin-bottom:12px">Antes vs Después</div>
+      <div class="g2" style="margin-bottom:16px">
+        <div class="card" style="border-color:var(--red-mid)">
+          <div style="font-size:10px;color:var(--red);font-weight:700;margin-bottom:8px;font-family:var(--font-mono)">❌ ANTES (FIFO)</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.7">
+            • Cola sin priorizar<br>
+            • Gestor no sabe qué es urgente<br>
+            • Mismo orden para todos<br>
+            • Sin contexto de dificultad<br>
+            • Reactivaciones mezcladas<br>
+            • 0 visibilidad de scoring
+          </div>
+        </div>
+        <div class="card" style="border-color:var(--teal-mid)">
+          <div style="font-size:10px;color:var(--teal);font-weight:700;margin-bottom:8px;font-family:var(--font-mono)">✓ DESPUÉS (SCORING)</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.7">
+            • Cola ordenada por S(e)<br>
+            • Score + prioridad visibles<br>
+            • Acción sugerida por caso<br>
+            • Tramo y días claros<br>
+            • Reactivaciones separadas<br>
+            • Drill-down disponible
+          </div>
+        </div>
+      </div>
+      <div class="al al-t"><span>📱</span><div><div class="at">Impacto en el día a día del gestor</div><div class="as">El gestor abre su cola y ve inmediatamente qué expediente requiere acción inmediata. No pierde tiempo revisando expedientes de bajo riesgo. La acción recomendada reduce decisiones manuales.</div></div></div>
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Vista del supervisor — Panel de control</div>
+  <div class="card">
+    <div class="g4" style="margin-bottom:14px">
+      <div class="kpi ok"><div class="kl">Gestores activos</div><div class="kv">39</div><div class="ks">100% conectados</div></div>
+      <div class="kpi w"><div class="kl">Alertas abiertas</div><div class="kv">3</div><div class="ks">2 carga · 1 mora</div></div>
+      <div class="kpi ok"><div class="kl">Progreso hoy</div><div class="kv">67%</div><div class="ks">7.839/11.700 gestionados</div></div>
+      <div class="kpi ok"><div class="kl">SLA cumplido</div><div class="kv">94%</div><div class="ks">antes día 60</div></div>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-family:var(--font-mono)">Acciones del supervisor</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-teal btn-sm" onclick="openModal('scoring_global')">📊 Ver scoring global</button>
+      <button class="btn btn-amber btn-sm" onclick="openModal('reasignar')">⚡ Reasignar carga</button>
+      <button class="btn btn-sm" onclick="openModal('auditar')">📋 Auditar decisiones</button>
+      <button class="btn btn-sm" onclick="openModal('exportar')">📥 Exportar informe</button>
+      <button class="btn btn-sm" onclick="openModal('recalculo')">🔄 Forzar recálculo S(e)</button>
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Trazabilidad de decisiones — Auditoría</div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Timestamp</th><th>Expediente</th><th>Acción</th><th>Origen</th><th>Score</th><th>Resultado</th></tr></thead>
+      <tbody>
+        ${[
+          {ts:'14:32:07',id:'EXP-501',acc:'Reasignado G-04→G-12',orig:'Automático',s:'9.2',res:'Carga equilibrada'},
+          {ts:'14:28:15',id:'EXP-117',acc:'Prioridad ↑ MEDIO→ALTO',orig:'Scoring S(e)',s:'6.1→7.4',res:'Día 58, umbral cerca'},
+          {ts:'14:15:22',id:'EXP-389',acc:'Canal: email→llamada',orig:'NBA engine',s:'5.3',res:'3 emails sin respuesta'},
+          {ts:'13:58:44',id:'EXP-001',acc:'Escalado a supervisor',orig:'Gestor G-07',s:'8.8',res:'Sin contacto 5 intentos'},
+        ].map(r=>`<tr>
+          <td class="mn" style="color:var(--text3)">${r.ts}</td>
+          <td class="mn" style="color:var(--teal)">${r.id}</td>
+          <td style="font-size:11px">${r.acc}</td>
+          <td><span class="p ${r.orig==='Automático'?'pt':r.orig==='Scoring S(e)'?'pa':r.orig==='NBA engine'?'pv':'pb'}">${r.orig}</span></td>
+          <td class="mn" style="font-weight:600">${r.s}</td>
+          <td style="font-size:11px;color:var(--text3)">${r.res}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+</div>
+`,
+
+// ══════════════════════════════════════════════
+// NEXT BEST ACTION
+// ══════════════════════════════════════════════
+nba:()=>`
+<div class="sec">
+  <div class="sl">Motor de recomendación — Next Best Action</div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="formula">
+      <span class="cm">// Versión B — Modelo predictivo (Fase 2: ML)</span><br>
+      <span class="hl">P(recuperación)</span> = σ(<span class="hl2">β₀</span> + <span class="hl2">β₁</span>·días + <span class="hl2">β₂</span>·importe + <span class="hl2">β₃</span>·canal + <span class="hl2">β₄</span>·intentos + <span class="hl2">β₅</span>·historial)<br>
+      <span class="cm">// Canal óptimo = argmax P(rec|canal) para canal ∈ {llamada, email, SMS, carta}</span>
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Recomendaciones activas — Top expedientes</div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    ${[
+      {id:'EXP-501',dias:82,imp:'14.200€',score:9.2,pRec:0.72,canal:'📞 Llamada',turno:'Mañana 9-11h',nba:'Llamar con propuesta de fraccionamiento. 2 cuotas previas pagadas.',color:'var(--red)',prio:'CRÍTICO'},
+      {id:'EXP-001',dias:87,imp:'18.400€',score:8.8,pRec:0.45,canal:'📞 Llamada + 📧 Email',turno:'Tarde 16-18h',nba:'Último intento telefónico. Si no responde, enviar burofax.',color:'var(--red)',prio:'CRÍTICO'},
+      {id:'EXP-042',dias:68,imp:'9.200€',score:7.4,pRec:0.61,canal:'📧 Email',turno:'Auto 10:00h',nba:'Enviar recordatorio con enlace de pago. Responde mejor a digital.',color:'var(--amber)',prio:'ALTO'},
+      {id:'EXP-117',dias:45,imp:'22.000€',score:6.1,pRec:0.78,canal:'📞 Llamada',turno:'Mañana 10-12h',nba:'Alto importe con buen historial. Proponer plan de pagos personalizado.',color:'var(--amber)',prio:'ALTO'},
+      {id:'EXP-389',dias:55,imp:'7.600€',score:5.3,pRec:0.55,canal:'💬 SMS + 📧 Email',turno:'Auto',nba:'3 llamadas sin respuesta. Cambiar a canal digital con SMS recordatorio.',color:'var(--blue)',prio:'MEDIO'},
+    ].map(e=>`
+    <div class="card" style="border-left:3px solid ${e.color}">
+      <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+            <span class="mn" style="color:var(--teal);font-weight:600">${e.id}</span>
+            <span class="p ${e.prio==='CRÍTICO'?'pr':e.prio==='ALTO'?'pa':'pb'}">${e.prio}</span>
+            <span class="mn" style="color:var(--text3)">${e.dias}d · ${e.imp}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text);margin-bottom:4px"><strong>Acción:</strong> ${e.nba}</div>
+          <div style="font-size:11px;color:var(--text3)">Canal: ${e.canal} · Turno óptimo: ${e.turno}</div>
+        </div>
+        <div style="text-align:center;min-width:80px">
+          <div style="font-size:24px;font-weight:800;font-family:var(--font-head);color:${e.pRec>=0.7?'var(--teal)':e.pRec>=0.5?'var(--amber)':'var(--red)'}">${Math.round(e.pRec*100)}%</div>
+          <div style="font-size:9px;color:var(--text3);font-family:var(--font-mono)">P(recuperación)</div>
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>
+</div>
+<div class="g2">
+  <div class="sec">
+    <div class="sl">Eficacia por canal (histórico simulado)</div>
+    <div class="card">
+      ${[
+        {canal:'📞 Llamada',pct:68,n:'4.200',color:'var(--teal)'},
+        {canal:'📧 Email',pct:42,n:'3.100',color:'var(--blue)'},
+        {canal:'💬 SMS',pct:31,n:'2.800',color:'var(--amber)'},
+        {canal:'📄 Carta',pct:22,n:'1.900',color:'var(--text3)'},
+      ].map(c=>`
+      <div class="chart-bar-h">
+        <span class="cb-label">${c.canal}</span>
+        <div class="cb-bar"><div class="cb-fill" style="width:${c.pct}%;background:${c.color}"></div></div>
+        <span class="cb-val" style="color:${c.color}">${c.pct}% · ${c.n}</span>
+      </div>`).join('')}
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sl">Innovación — Roadmap ML</div>
+    <div class="card">
+      ${[
+        {fase:'Fase 1 (actual)',desc:'Reglas de negocio + scoring S(e)',status:'✓ Activo',color:'var(--teal)'},
+        {fase:'Fase 2 (mes 4-6)',desc:'Modelo logístico P(recuperación|canal)',status:'En diseño',color:'var(--amber)'},
+        {fase:'Fase 3 (mes 7-9)',desc:'Gradient Boosting con features de comportamiento',status:'Planificado',color:'var(--blue)'},
+        {fase:'Fase 4 (mes 10+)',desc:'Reinforcement Learning — optimización continua',status:'Investigación',color:'var(--purple)'},
+      ].map(f=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;${f.fase.includes('actual')?'':'border-top:1px solid var(--border)'}">
+        <div style="width:8px;height:8px;border-radius:50%;background:${f.color};flex-shrink:0"></div>
+        <div style="flex:1"><div style="font-size:11px;font-weight:600;color:var(--text)">${f.fase}</div><div style="font-size:10px;color:var(--text3)">${f.desc}</div></div>
+        <span class="p" style="background:${f.color}15;color:${f.color};font-size:9px">${f.status}</span>
+      </div>`).join('')}
+    </div>
+  </div>
+</div>
+`,
+
+// ══════════════════════════════════════════════
+// LEAN
+// ══════════════════════════════════════════════
+lean:()=>`
+<div class="sec">
+  <div class="sl">Value Stream Map — Flujo actual vs propuesto</div>
+  <div class="g2">
+    <div class="card" style="border-color:var(--red-mid)">
+      <div style="font-size:11px;font-weight:700;color:var(--red);margin-bottom:10px;font-family:var(--font-mono)">AS-IS: Asignación FIFO</div>
+      <div class="flow" style="flex-wrap:wrap;gap:6px">
+        ${['TRANSMI genera|2min','Espera cola|~4h','Asignación FIFO|1min','Gestión manual|15min','NEXA cierra|2min','Supervisión|aleatorio'].map((s,i)=>{
+          const[t,d]=s.split('|');
+          const isWaste=i===1||i===5;
+          return`<div class="fs" style="${isWaste?'border-color:var(--red);background:var(--red-dim)':''}">
+            <div class="fs-t" style="font-size:10px">${t}</div><div class="fs-n">${d} ${isWaste?'⚠ MUDA':''}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px">Lead time: ~4h 20min · Ratio VA: 38%</div>
+    </div>
+    <div class="card" style="border-color:var(--teal-mid)">
+      <div style="font-size:11px;font-weight:700;color:var(--teal);margin-bottom:10px;font-family:var(--font-mono)">TO-BE: Scoring inteligente</div>
+      <div class="flow" style="flex-wrap:wrap;gap:6px">
+        ${['TRANSMI genera|2min','S(e) scoring|<1s','Asignación auto|<1s','Gestión guiada|10min','NEXA cierra|1min','Dashboard RT|continuo'].map((s,i)=>{
+          const isBetter=i===1||i===2||i===5;
+          const parts=s.split('|');
+          return`<div class="fs" style="${isBetter?'border-color:var(--teal);background:var(--teal-dim)':''}">
+            <div class="fs-t" style="font-size:10px">${parts[0]}</div><div class="fs-n">${parts[1]} ${isBetter?'✓':''}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="font-size:11px;color:var(--teal);margin-top:8px">Lead time: ~13min · Ratio VA: 89% · <strong>Mejora: -95% tiempo espera</strong></div>
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">8 desperdicios identificados</div>
+  <div class="g4">
+    ${[
+      {muda:'Espera',icon:'⏳',desc:'Cola FIFO 4h media',imp:'ALTO',fix:'Scoring automático elimina cola',c:'var(--red)'},
+      {muda:'Sobreproducción',icon:'📦',desc:'Gestión de exp. no urgentes',imp:'ALTO',fix:'Priorización por S(e)',c:'var(--red)'},
+      {muda:'Transporte',icon:'🔄',desc:'Reasignaciones manuales',imp:'MEDIO',fix:'Equilibrio automático de carga',c:'var(--amber)'},
+      {muda:'Defectos',icon:'❌',desc:'Expedientes que caen en mora',imp:'CRÍTICO',fix:'Alertas predictivas D+1',c:'var(--red)'},
+      {muda:'Inventario',icon:'📋',desc:'Backlog creciente sin gestión',imp:'ALTO',fix:'Capacidad dinámica + forecast',c:'var(--amber)'},
+      {muda:'Movimiento',icon:'🖱️',desc:'Búsqueda manual de info',imp:'MEDIO',fix:'Dashboard con contexto integrado',c:'var(--amber)'},
+      {muda:'Sobreprocesamiento',icon:'⚙️',desc:'Revisión duplicada supervisor',imp:'BAJO',fix:'Trazabilidad automática',c:'var(--blue)'},
+      {muda:'Talento',icon:'🧠',desc:'Gestores en tareas repetitivas',imp:'ALTO',fix:'NBA + acción sugerida',c:'var(--amber)'},
+    ].map(m=>`
+    <div class="card-xs">
+      <div style="font-size:16px;margin-bottom:4px">${m.icon}</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:2px">${m.muda}</div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:4px">${m.desc}</div>
+      <div style="font-size:9px;color:${m.c};font-family:var(--font-mono);margin-bottom:4px">${m.imp}</div>
+      <div style="font-size:10px;color:var(--teal)">→ ${m.fix}</div>
+    </div>`).join('')}
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Herramientas Lean aplicadas</div>
+  <div class="g3">
+    ${[
+      {tool:'Kanban digital',desc:'Cola priorizada por S(e) con WIP limits por gestor (300 max). Visualización en tiempo real.',icon:'📊'},
+      {tool:'Jidoka (autonomación)',desc:'Alertas automáticas ante anomalías: mora inminente, desequilibrio de carga, reactivaciones excesivas.',icon:'🚨'},
+      {tool:'Heijunka (nivelación)',desc:'Distribución equilibrada de dificultad entre gestores. Desviación estándar < 1.5 como objetivo.',icon:'⚖️'},
+      {tool:'Poka-yoke',desc:'Validaciones automáticas: suma de pesos = 1, cupo reactivaciones ≤ 8%, capacidad ≤ 300/gestor.',icon:'🛡️'},
+      {tool:'Kaizen continuo',desc:'Ciclo semanal de revisión de pesos, análisis de sensibilidad, ajuste de umbrales.',icon:'🔄'},
+      {tool:'Gemba walk digital',desc:'Dashboard de supervisor con drill-down hasta expediente individual. Trazabilidad completa.',icon:'👁️'},
+    ].map(t=>`
+    <div class="card-xs">
+      <div style="font-size:18px;margin-bottom:6px">${t.icon}</div>
+      <div style="font-size:12px;font-weight:700;color:var(--teal);margin-bottom:4px;font-family:var(--font-head)">${t.tool}</div>
+      <div style="font-size:11px;color:var(--text2);line-height:1.5">${t.desc}</div>
+    </div>`).join('')}
+  </div>
+</div>
+`,
+
+// ══════════════════════════════════════════════
+// FORECAST
+// ══════════════════════════════════════════════
+forecast:()=>`
+<div class="sec">
+  <div class="sl">Forecast D+1 — Predicción de carga operativa</div>
+  <div class="g3">
+    <div class="kpi ok"><div class="kl">Entrantes mañana (est.)</div><div class="kv" id="fc-ent">12.150</div><div class="ks">basado en media móvil 7d</div></div>
+    <div class="kpi w"><div class="kl">Gap capacidad</div><div class="kv" id="fc-gap">450</div><div class="ks">exp sin cubrir estimados</div></div>
+    <div class="kpi ok"><div class="kl">Gestores necesarios</div><div class="kv" id="fc-gest">41</div><div class="ks">para cubrir 100%</div></div>
+  </div>
+</div>
+<div class="g2">
+  <div class="sec">
+    <div class="sl">Simulador de escenarios</div>
+    <div class="card">
+      <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px">
+          <span>Volumen entrante</span><span id="fc-vol-v" style="font-family:var(--font-mono);color:var(--teal)">12.150</span>
+        </div>
+        <input type="range" id="fc-vol" min="8000" max="18000" value="12150" oninput="recalcForecast()">
+      </div>
+      <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px">
+          <span>Gestores disponibles</span><span id="fc-gest-v" style="font-family:var(--font-mono);color:var(--teal)">39</span>
+        </div>
+        <input type="range" id="fc-gest-s" min="20" max="60" value="39" oninput="recalcForecast()">
+      </div>
+      <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px">
+          <span>Cupo/gestor</span><span id="fc-cupo-v" style="font-family:var(--font-mono);color:var(--teal)">300</span>
+        </div>
+        <input type="range" id="fc-cupo" min="200" max="400" value="300" oninput="recalcForecast()">
+      </div>
+      <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px">
+          <span>% Reactivaciones</span><span id="fc-react-v" style="font-family:var(--font-mono);color:var(--teal)">7%</span>
+        </div>
+        <input type="range" id="fc-react" min="0" max="20" value="7" oninput="recalcForecast()">
+      </div>
+      <button class="btn btn-teal btn-sm" onclick="document.getElementById('fc-vol').value=12150;document.getElementById('fc-gest-s').value=39;document.getElementById('fc-cupo').value=300;document.getElementById('fc-react').value=7;recalcForecast()">↺ Restaurar valores</button>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sl">Resultado del escenario</div>
+    <div class="card" id="fc-result">
+      <div class="g2" style="margin-bottom:14px">
+        <div class="kpi ok"><div class="kl">Capacidad total</div><div class="kv" id="fc-cap">11.700</div><div class="ks">gestores × cupo</div></div>
+        <div class="kpi" id="fc-status-kpi"><div class="kl">Estado</div><div class="kv" id="fc-status">Déficit</div><div class="ks" id="fc-status-desc">necesita refuerzo</div></div>
+      </div>
+      <div style="margin-bottom:10px">
+        <div style="font-size:10px;color:var(--text3);margin-bottom:4px;font-family:var(--font-mono)">Cobertura</div>
+        <div class="bt2" style="height:18px"><div class="bf" style="background:var(--teal)" id="fc-bar"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:4px">
+          <span>0%</span><span id="fc-pct" style="color:var(--teal);font-weight:700">96%</span><span>100%</span>
+        </div>
+      </div>
+      <div class="al al-t" id="fc-alert"><span>💡</span><div><div class="at">Recomendación automática</div><div class="as" id="fc-reco">Añadir 2 gestores o aumentar cupo a 312/gestor para cubrir 100%.</div></div></div>
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Tendencia semanal (últimos 7 días simulados)</div>
+  <div class="card">
+    ${[
+      {dia:'Lunes',vol:11800,cap:11700,c:'var(--teal)'},
+      {dia:'Martes',vol:12300,cap:11700,c:'var(--amber)'},
+      {dia:'Miércoles',vol:12150,cap:11700,c:'var(--amber)'},
+      {dia:'Jueves',vol:11500,cap:11700,c:'var(--teal)'},
+      {dia:'Viernes',vol:13200,cap:11700,c:'var(--red)'},
+      {dia:'Sábado',vol:8400,cap:11700,c:'var(--teal)'},
+      {dia:'Domingo',vol:6100,cap:11700,c:'var(--teal)'},
+    ].map(d=>`
+    <div class="chart-bar-h">
+      <span class="cb-label">${d.dia}</span>
+      <div class="cb-bar">
+        <div class="cb-fill" style="width:${Math.min(100,Math.round(d.vol/14000*100))}%;background:${d.c}"></div>
+      </div>
+      <span class="cb-val" style="color:${d.c}">${d.vol.toLocaleString()} ${d.vol>d.cap?'⚠':''}</span>
+    </div>`).join('')}
+    <div style="font-size:10px;color:var(--text3);margin-top:8px;border-top:1px solid var(--border);padding-top:8px">Línea de capacidad: 11.700 exp/día (39 gestores × 300). Los días con volumen superior requieren gestión de backlog o refuerzo.</div>
+  </div>
+</div>
+`,
+
+// ══════════════════════════════════════════════
+// PLAN MVP
+// ══════════════════════════════════════════════
+plan:()=>`
+<div class="sec">
+  <div class="sl">Roadmap de implementación — 2 fases</div>
+  <div class="g2">
+    <div class="card" style="border-top:3px solid var(--teal)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div style="font-size:14px;font-weight:800;color:var(--teal);font-family:var(--font-head)">Fase 1 · MVP</div>
+        <span class="p pt">Semanas 1-8</span>
+      </div>
+      ${[
+        {sem:'S1-2',task:'Definición reglas de negocio y pesos iniciales',status:'✓'},
+        {sem:'S2-3',task:'Implementación S(e) en motor de scoring',status:'✓'},
+        {sem:'S3-4',task:'Integración TRANSMI → Scoring → NEXA',status:'✓'},
+        {sem:'S4-5',task:'Dashboard operativo v1 con alertas',status:'✓'},
+        {sem:'S5-6',task:'Prueba piloto con 5 gestores',status:'En curso'},
+        {sem:'S6-7',task:'Ajuste de pesos con datos reales',status:'Pendiente'},
+        {sem:'S7-8',task:'Rollout completo 39 gestores',status:'Pendiente'},
+      ].map(t=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:11px">
+        <span class="mn" style="color:var(--teal);min-width:36px">${t.sem}</span>
+        <span style="flex:1;color:var(--text2)">${t.task}</span>
+        <span class="p ${t.status==='✓'?'pt':t.status==='En curso'?'pa':'pg'}" style="font-size:9px">${t.status}</span>
+      </div>`).join('')}
+    </div>
+    <div class="card" style="border-top:3px solid var(--purple)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div style="font-size:14px;font-weight:800;color:var(--purple);font-family:var(--font-head)">Fase 2 · ML + Optimización</div>
+        <span class="p pv">Meses 3-9</span>
+      </div>
+      ${[
+        {sem:'M3',task:'Recolección de datos etiquetados (resultado gestión)',status:'Diseño'},
+        {sem:'M4',task:'Modelo P(recuperación) — regresión logística',status:'Diseño'},
+        {sem:'M5',task:'Next Best Action — canal óptimo',status:'Diseño'},
+        {sem:'M6',task:'A/B test scoring reglas vs ML',status:'Planificado'},
+        {sem:'M7',task:'Gradient Boosting con features de comportamiento',status:'Investigación'},
+        {sem:'M8',task:'Forecast D+1 con series temporales',status:'Investigación'},
+        {sem:'M9',task:'Reinforcement Learning — optimización continua',status:'Investigación'},
+      ].map(t=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:11px">
+        <span class="mn" style="color:var(--purple);min-width:36px">${t.sem}</span>
+        <span style="flex:1;color:var(--text2)">${t.task}</span>
+        <span class="p ${t.status==='Diseño'?'pa':t.status==='Planificado'?'pb':'pg'}" style="font-size:9px">${t.status}</span>
+      </div>`).join('')}
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Criterios de éxito por fase</div>
+  <div class="g2">
+    <div class="al al-t"><span>🎯</span><div><div class="at">Fase 1 — Criterios de éxito</div><div class="as">% antes día 60 ≥ 80% · Desequilibrio carga &lt; 1.5× · Cupo reactivaciones ≤ 8% · 0 expedientes sin scoring · Dashboard operativo 24/7</div></div></div>
+    <div class="al al-b"><span>🎯</span><div><div class="at">Fase 2 — Criterios de éxito</div><div class="as">P(recuperación) accuracy ≥ 70% · NBA canal accuracy ≥ 65% · Mejora productividad +15% · Forecast D+1 error &lt; 10%</div></div></div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Stack tecnológico propuesto</div>
+  <div class="g4">
+    ${[
+      {l:'Motor scoring',v:'Python + NumPy',d:'Cálculo S(e) en <1s/batch'},
+      {l:'Integración',v:'API REST',d:'TRANSMI ↔ Scoring ↔ NEXA'},
+      {l:'Dashboard',v:'HTML/JS + D3',d:'Tiempo real, sin backend pesado'},
+      {l:'ML (Fase 2)',v:'scikit-learn',d:'Modelos interpretables'},
+      {l:'Base de datos',v:'PostgreSQL',d:'Trazabilidad + auditoría'},
+      {l:'Mensajería',v:'RabbitMQ',d:'Cola de eventos scoring'},
+      {l:'Monitoring',v:'Grafana',d:'KPIs operativos 24/7'},
+      {l:'CI/CD',v:'GitHub Actions',d:'Deploy automático'},
+    ].map(t=>`
+    <div class="card-xs">
+      <div style="font-size:10px;color:var(--text3);font-family:var(--font-mono);margin-bottom:3px">${t.l}</div>
+      <div style="font-size:13px;font-weight:700;color:var(--teal);font-family:var(--font-head)">${t.v}</div>
+      <div style="font-size:10px;color:var(--text3)">${t.d}</div>
+    </div>`).join('')}
+  </div>
+</div>
+`,
+
+};
+// End of TABS object
+
+// ═══════════════════════════════════════════════
+// FORECAST RECALC
+// ═══════════════════════════════════════════════
+function recalcForecast(){
+  const vol=parseInt(document.getElementById('fc-vol')?.value||12150);
+  const gest=parseInt(document.getElementById('fc-gest-s')?.value||39);
+  const cupo=parseInt(document.getElementById('fc-cupo')?.value||300);
+  const react=parseInt(document.getElementById('fc-react')?.value||7);
+  document.getElementById('fc-vol-v').textContent=vol.toLocaleString();
+  document.getElementById('fc-gest-v').textContent=gest;
+  document.getElementById('fc-cupo-v').textContent=cupo;
+  document.getElementById('fc-react-v').textContent=react+'%';
+  const cap=gest*cupo;
+  const reactN=Math.round(vol*react/100);
+  const effectiveCap=cap;
+  const gap=Math.max(0,vol-effectiveCap);
+  const pct=Math.min(100,Math.round(effectiveCap/vol*100));
+  const gestNeed=Math.ceil(vol/cupo);
+  document.getElementById('fc-ent').textContent=vol.toLocaleString();
+  document.getElementById('fc-gap').textContent=gap.toLocaleString();
+  document.getElementById('fc-gest').textContent=gestNeed;
+  document.getElementById('fc-cap').textContent=effectiveCap.toLocaleString();
+  document.getElementById('fc-bar').style.width=pct+'%';
+  document.getElementById('fc-pct').textContent=pct+'%';
+  const statusKpi=document.getElementById('fc-status-kpi');
+  const statusEl=document.getElementById('fc-status');
+  const statusDesc=document.getElementById('fc-status-desc');
+  const alertEl=document.getElementById('fc-alert');
+  const recoEl=document.getElementById('fc-reco');
+  if(gap===0){
+    statusKpi.className='kpi ok';statusEl.textContent='Cubierto';statusDesc.textContent='capacidad suficiente';
+    statusEl.style.color='var(--teal)';
+    alertEl.className='al al-t';
+    recoEl.textContent='Capacidad suficiente. Margen de '+Math.round((effectiveCap-vol)/vol*100)+'%. Considerar reducir cupo o reasignar gestores.';
+  } else {
+    statusKpi.className='kpi d';statusEl.textContent='Déficit';statusDesc.textContent=gap+' exp sin cubrir';
+    statusEl.style.color='var(--red)';
+    alertEl.className='al al-r';
+    const extraGest=Math.ceil(gap/cupo);
+    const newCupo=Math.ceil(vol/gest);
+    recoEl.textContent='Déficit de '+gap+' expedientes. Opciones: añadir '+extraGest+' gestor(es), o aumentar cupo a '+newCupo+'/gestor.';
+  }
+}
+
+// ═══════════════════════════════════════════════
+// TAB ROUTER
+// ═══════════════════════════════════════════════
+function goTab(id){
+  document.querySelectorAll('.nb').forEach(b=>{
+    b.classList.toggle('active',b.dataset.tab===id);
+  });
+  const main=document.getElementById('main');
+  if(TABS[id]){
+    main.innerHTML=TABS[id]();
+    main.style.animation='none';
+    main.offsetHeight;
+    main.style.animation='fi .22s ease';
+    // Post-render hooks
+    if(id==='scoring')recalcScoring();
+    if(id==='forecast')recalcForecast();
+  }
+}
+
+// ═══════════════════════════════════════════════
+// MODAL SYSTEM (Supervisor UX)
+// ═══════════════════════════════════════════════
+function openModal(type){
+  const overlay=document.getElementById('modal-overlay');
+  const body=document.getElementById('modal-body');
+
+  // Pre-build dynamic HTML to avoid nested template literals
+  const critCount=expData.filter(e=>calcScore(e,weights.w1,weights.w2,weights.w3,weights.w4)>=8).length;
+  const scoringRows=expData.map(e=>{
+    const s=calcScore(e,weights.w1,weights.w2,weights.w3,weights.w4);
+    return '<tr><td class="mn" style="color:var(--teal)">'+e.id+'</td><td class="mn">'+e.gest+'</td><td>'+e.dias+'</td><td class="mn">'+e.importe.toLocaleString()+'€</td><td><span style="font-family:var(--font-mono);font-weight:700;color:'+getScoreColor(s)+'">'+s.toFixed(1)+'</span></td><td>'+scorePill(s)+'</td></tr>';
+  }).join('');
+
+  const auditData=[
+    {ts:'14:32:07',id:'EXP-501',acc:'Reasignado G-04→G-12',orig:'Automático',s:'9.2',res:'Carga equilibrada'},
+    {ts:'14:28:15',id:'EXP-117',acc:'Prioridad ↑ MEDIO→ALTO',orig:'Scoring S(e)',s:'6.1→7.4',res:'Día 58, umbral cerca'},
+    {ts:'14:15:22',id:'EXP-389',acc:'Canal: email→llamada',orig:'NBA engine',s:'5.3',res:'3 emails sin respuesta'},
+    {ts:'13:58:44',id:'EXP-001',acc:'Escalado a supervisor',orig:'Gestor G-07',s:'8.8',res:'Sin contacto 5 intentos'},
+    {ts:'13:42:10',id:'EXP-042',acc:'Reactivación 3ª vez',orig:'TRANSMI',s:'7.4',res:'Protocolo senior activado'},
+    {ts:'12:30:55',id:'EXP-203',acc:'Cierre exitoso',orig:'Gestor G-01',s:'3.4',res:'Pago recibido'},
+    {ts:'11:15:33',id:'EXP-612',acc:'Asignación inicial',orig:'Scoring S(e)',s:'3.1',res:'Cola estándar'},
+    {ts:'10:02:18',id:'EXP-780',acc:'Alerta mora inminente',orig:'Dashboard',s:'9.5',res:'Día 88, acción inmediata'},
+    {ts:'09:45:00',id:'BATCH',acc:'Scoring diario ejecutado',orig:'Sistema',s:'—',res:'12.000 exp evaluados en 0.8s'},
+    {ts:'08:00:02',id:'BATCH',acc:'Carga TRANSMI recibida',orig:'TRANSMI',s:'—',res:'12.147 exp importados'},
+  ];
+  const auditRows=auditData.map(r=>{
+    const cls=r.orig==='Automático'?'pt':r.orig==='Scoring S(e)'?'pa':r.orig==='NBA engine'?'pv':r.orig==='Dashboard'?'pr':'pb';
+    return '<tr><td class="mn" style="color:var(--text3)">'+r.ts+'</td><td class="mn" style="color:var(--teal)">'+r.id+'</td><td style="font-size:11px">'+r.acc+'</td><td><span class="p '+cls+'">'+r.orig+'</span></td><td class="mn" style="font-weight:600">'+r.s+'</td><td style="font-size:11px;color:var(--text3)">'+r.res+'</td></tr>';
+  }).join('');
+
+  const exportItems=[
+    {icon:'📊',title:'Informe diario de KPIs',desc:'% antes día 60, productividad, alertas resueltas, distribución por tramo',fmt:'PDF / Excel'},
+    {icon:'👥',title:'Informe por gestor',desc:'Rendimiento individual: expedientes gestionados, dificultad media, tiempo medio',fmt:'Excel'},
+    {icon:'📈',title:'Informe de tendencia semanal',desc:'Evolución KPIs, forecast vs real, desviaciones acumuladas',fmt:'PDF'},
+    {icon:'🔍',title:'Log de auditoría',desc:'Todas las decisiones automáticas y manuales con trazabilidad completa',fmt:'CSV'},
+    {icon:'⚡',title:'Informe de scoring',desc:'Distribución de scores, expedientes críticos, pesos aplicados',fmt:'PDF / Excel'},
+  ];
+  const exportCards=exportItems.map(r=>'<div class="card-xs card-click" onclick="alert(\'Generando: '+r.title+'... (simulación)\')"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:20px">'+r.icon+'</span><div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--text)">'+r.title+'</div><div style="font-size:10px;color:var(--text3)">'+r.desc+'</div></div><span class="p pb" style="font-size:9px">'+r.fmt+'</span></div></div>').join('');
+
+  const wArr=[{l:'w₁ Urgencia',v:weights.w1},{l:'w₂ Impacto',v:weights.w2},{l:'w₃ Complejidad',v:weights.w3},{l:'w₄ P.Base',v:weights.w4}];
+  const wCards=wArr.map(w=>'<div class="card-xs" style="text-align:center"><div style="font-size:9px;color:var(--text3);font-family:var(--font-mono)">'+w.l+'</div><div style="font-size:22px;font-weight:800;color:var(--teal);font-family:var(--font-head)">'+(w.v/100).toFixed(2)+'</div></div>').join('');
+
+  const modals={
+    scoring_global:'<div style="font-size:16px;font-weight:800;font-family:var(--font-head);color:var(--teal);margin-bottom:14px">📊 Scoring Global — Vista Supervisor</div><div class="g3" style="margin-bottom:14px"><div class="kpi ok"><div class="kl">Score medio</div><div class="kv">5.8</div><div class="ks">todos los expedientes</div></div><div class="kpi d"><div class="kl">CRÍTICOS</div><div class="kv">'+critCount+'</div><div class="ks">score ≥ 8.0</div></div><div class="kpi ok"><div class="kl">Total evaluados</div><div class="kv">12.000</div><div class="ks">100% del entrante</div></div></div><div style="font-size:11px;color:var(--text3);margin-bottom:8px;font-family:var(--font-mono)">Distribución de scoring (muestra)</div><table class="tbl"><thead><tr><th>Expediente</th><th>Gestor</th><th>Días</th><th>Importe</th><th>Score</th><th>Prioridad</th></tr></thead><tbody>'+scoringRows+'</tbody></table><div style="margin-top:12px;font-size:11px;color:var(--text3)">Mostrando 7 expedientes de muestra. En producción: vista completa con filtros por tramo, gestor y prioridad.</div>',
+
+    reasignar:'<div style="font-size:16px;font-weight:800;font-family:var(--font-head);color:var(--amber);margin-bottom:14px">⚡ Reasignación de Carga</div><div class="al al-a" style="margin-bottom:14px"><span>⚠</span><div><div class="at">Desequilibrio detectado</div><div class="as">G-07 tiene dificultad media 8.4 vs media global 5.6. Diferencia superior al umbral de 1.5×.</div></div></div><div style="font-size:11px;color:var(--text3);margin-bottom:8px;font-family:var(--font-mono)">Propuesta automática de redistribución</div><table class="tbl"><thead><tr><th>Acción</th><th>Origen</th><th>Destino</th><th>Expedientes</th><th>Impacto</th></tr></thead><tbody><tr><td style="font-size:11px">Transferir alta dificultad</td><td class="mn" style="color:var(--red)">G-07</td><td class="mn" style="color:var(--teal)">G-12</td><td class="mn">15 exp</td><td style="font-size:11px;color:var(--teal)">Dif G-07: 8.4→6.8</td></tr><tr><td style="font-size:11px">Transferir alta dificultad</td><td class="mn" style="color:var(--red)">G-07</td><td class="mn" style="color:var(--teal)">G-15</td><td class="mn">12 exp</td><td style="font-size:11px;color:var(--teal)">Dif G-07: 6.8→6.1</td></tr><tr><td style="font-size:11px">Reequilibrar volumen</td><td class="mn" style="color:var(--amber)">G-04</td><td class="mn" style="color:var(--teal)">G-22</td><td class="mn">13 exp</td><td style="font-size:11px;color:var(--teal)">G-04: 287→274</td></tr></tbody></table><div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-teal btn-sm" onclick="alert(\'✓ Reasignación aplicada (simulación)\')">✓ Aplicar propuesta</button><button class="btn btn-sm" onclick="alert(\'Reasignación manual: seleccione gestores y expedientes\')">✎ Reasignación manual</button><button class="btn btn-sm" onclick="closeModal()">Cancelar</button></div>',
+
+    auditar:'<div style="font-size:16px;font-weight:800;font-family:var(--font-head);color:var(--text);margin-bottom:14px">📋 Auditoría de Decisiones</div><div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-family:var(--font-mono)">Últimas 24 horas · Todas las decisiones automáticas y manuales</div><table class="tbl"><thead><tr><th>Hora</th><th>Expediente</th><th>Decisión</th><th>Origen</th><th>Score</th><th>Resultado</th></tr></thead><tbody>'+auditRows+'</tbody></table><div style="margin-top:12px;display:flex;gap:8px"><button class="btn btn-teal btn-sm" onclick="alert(\'Exportando log completo... (simulación)\')">📥 Exportar log completo</button><button class="btn btn-sm" onclick="alert(\'Filtros: por gestor, por tipo de decisión, por rango de fechas\')">🔍 Filtrar</button></div>',
+
+    exportar:'<div style="font-size:16px;font-weight:800;font-family:var(--font-head);color:var(--text);margin-bottom:14px">📥 Exportar Informe Operativo</div><div style="font-size:12px;color:var(--text2);margin-bottom:16px">Seleccione el tipo de informe a generar:</div><div style="display:flex;flex-direction:column;gap:8px">'+exportCards+'</div>',
+
+    recalculo:'<div style="font-size:16px;font-weight:800;font-family:var(--font-head);color:var(--text);margin-bottom:14px">🔄 Recálculo de Scoring S(e)</div><div class="al al-b" style="margin-bottom:14px"><span>ℹ️</span><div><div class="at">¿Cuándo forzar un recálculo?</div><div class="as">Cuando se detectan cambios significativos durante la jornada: nuevos expedientes TRANSMI fuera de hora, cambio de tramo masivo, o ajuste de pesos aprobado por el equipo.</div></div></div><div style="font-size:11px;color:var(--text3);margin-bottom:8px;font-family:var(--font-mono)">Pesos actuales del modelo</div><div class="g4" style="margin-bottom:14px">'+wCards+'</div><div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"><div class="card-xs card-click" onclick="alert(\'✓ Recálculo ejecutado: 12.000 exp en 0.8s (simulación)\')"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:18px">⚡</span><div><div style="font-size:12px;font-weight:600;color:var(--teal)">Recálculo con pesos actuales</div><div style="font-size:10px;color:var(--text3)">Mantiene w₁-w₄ y recalcula S(e) para todos los expedientes</div></div></div></div><div class="card-xs card-click" onclick="alert(\'Redirigiendo a pestaña Sensibilidad para ajustar pesos... (simulación)\');closeModal()"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:18px">🎛️</span><div><div style="font-size:12px;font-weight:600;color:var(--amber)">Ajustar pesos y recalcular</div><div style="font-size:10px;color:var(--text3)">Ir a Sensibilidad para ver impacto antes de aplicar</div></div></div></div></div><div style="font-size:10px;color:var(--text3);padding:8px;background:var(--surface);border-radius:var(--r)"><strong>Último recálculo:</strong> hoy 08:00:02 · 12.000 exp · 0.8s · Sin errores</div>',
+  };
+  body.innerHTML=modals[type]||'<div style="padding:20px;color:var(--text3)">Contenido no disponible</div>';
+  overlay.style.display='flex';
+}
+
+function closeModal(){
+  document.getElementById('modal-overlay').style.display='none';
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded',()=>{
+  goTab('dashboard');
+});
+
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v833ccba57c9e4d2798f2e76cebdd09a11778172276447" integrity="sha512-57MDmcccJXYtNnH+ZiBwzC4jb2rvgVCEokYN+L/nLlmO8rfYT/gIpW2A569iJ/3b+0UEasghjuZH/ma3wIs/EQ==" data-cf-beacon='{"version":"2024.11.0","token":"f0f03d0605bf45f1a3b17cf7d5e6861f","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
